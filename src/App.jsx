@@ -5,6 +5,7 @@ import PaywallPage from './pages/PaywallPage'
 import { generatePlan } from './utils/planGenerator'
 import './index.css'
 
+const PAID_TOKEN = 'tely10plan2026'
 const ACCESS_KEY  = 'tely10_access'
 const PENDING_KEY = 'tely10_pending'
 
@@ -15,24 +16,12 @@ export default function App() {
 
   useEffect(() => {
     const params    = new URLSearchParams(window.location.search)
-    const sessionId = (params.get('session_id') || '').trim()
-    if (!sessionId) return
+    const paidParam = (params.get('paid') || '').trim()
+    if (paidParam !== PAID_TOKEN) return
 
-    window.history.replaceState({}, '', window.location.pathname)
-    verifyPayment(sessionId)
-  }, [])
-
-  async function verifyPayment(sessionId) {
-    try {
-      const res  = await fetch(`/api/verify-session?session_id=${encodeURIComponent(sessionId)}`)
-      const data = await res.json()
-      if (!data.paid) return
-    } catch {
-      return
-    }
-
-    // Payment confirmed by Stripe — persists on this device
+    // Mark as paid — persists on this device forever
     localStorage.setItem(ACCESS_KEY, '1')
+    window.history.replaceState({}, '', window.location.pathname)
 
     // Try to auto-generate from the inputs stored just before Stripe redirect
     const raw = localStorage.getItem(PENDING_KEY)
@@ -65,7 +54,7 @@ export default function App() {
 
     // Pending inputs missing or invalid — show form with unlocked banner
     setJustUnlocked(true)
-  }
+  }, [])
 
   async function handleSubmit(inputs) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
